@@ -1,0 +1,555 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Calculator</title>
+  <style>
+    :root{
+      --bg:#0b1220;
+      --panel:#111a2e;
+      --text:#e8eefc;
+      --muted:#a9b5d6;
+      --btn:#1a2747;
+      --btnHover:#24335c;
+      --accent:#4f8cff;
+      --danger:#ff5a7a;
+      --shadow: 0 18px 50px rgba(0,0,0,.35);
+      --radius:18px;
+    }
+
+    *{ box-sizing:border-box; }
+    body{
+      margin:0;
+      min-height:100vh;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      background: radial-gradient(1200px 600px at 20% 0%, rgba(79,140,255,.25), transparent 60%),
+                  radial-gradient(900px 500px at 85% 20%, rgba(255,90,122,.18), transparent 55%),
+                  var(--bg);
+      color:var(--text);
+      display:flex;
+      align-items:center;
+      justify-content:center;
+      padding:24px;
+    }
+
+    .wrap{
+      width:min(420px, 100%);
+      background: rgba(17,26,46,.78);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      overflow:hidden;
+      backdrop-filter: blur(10px);
+    }
+
+    header{
+      padding:18px 18px 12px;
+      display:flex;
+      align-items:flex-start;
+      justify-content:space-between;
+      gap:12px;
+    }
+
+    .title{
+      display:flex;
+      flex-direction:column;
+      gap:4px;
+    }
+
+    .title strong{ font-size:14px; letter-spacing:.2px; color:var(--muted); font-weight:600; }
+    .title span{ font-size:20px; font-weight:750; }
+
+    .kbd-hint{
+      font-size:12px;
+      color:var(--muted);
+      text-align:right;
+      line-height:1.35;
+    }
+
+    .screen{
+      padding:0 18px 14px;
+    }
+
+    .expr{
+      min-height:22px;
+      font-size:14px;
+      color:rgba(232,238,252,.72);
+      white-space:nowrap;
+      overflow:hidden;
+      text-overflow:ellipsis;
+    }
+
+    .display{
+      margin-top:8px;
+      background: rgba(0,0,0,.2);
+      border:1px solid rgba(255,255,255,.08);
+      border-radius: 14px;
+      padding:16px 14px;
+      font-variant-numeric: tabular-nums;
+      display:flex;
+      align-items:center;
+      justify-content:flex-end;
+      gap:10px;
+    }
+
+    .display .value{
+      font-size:30px;
+      font-weight:800;
+      letter-spacing:.2px;
+    }
+
+    .display .sub{
+      font-size:12px;
+      color:var(--muted);
+      margin-top:auto;
+      padding-bottom:2px;
+    }
+
+    .grid{
+      padding:0 12px 14px;
+      display:grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap:10px;
+    }
+
+    button{
+      appearance:none;
+      border:0;
+      border-radius: 14px;
+      padding:14px 10px;
+      background: var(--btn);
+      color: var(--text);
+      font-size:16px;
+      font-weight:700;
+      cursor:pointer;
+      transition: transform .06s ease, background .12s ease;
+      box-shadow: 0 10px 25px rgba(0,0,0,.22);
+      user-select:none;
+    }
+
+    button:hover{ background: var(--btnHover); }
+    button:active{ transform: translateY(1px); }
+
+    .op{ background: rgba(79,140,255,.18); border:1px solid rgba(79,140,255,.28); }
+    .op:hover{ background: rgba(79,140,255,.25); }
+
+    .danger{ background: rgba(255,90,122,.18); border:1px solid rgba(255,90,122,.28); }
+    .danger:hover{ background: rgba(255,90,122,.26); }
+
+    .equals{
+      background: rgba(79,140,255,.45);
+      border:1px solid rgba(79,140,255,.55);
+    }
+    .equals:hover{ background: rgba(79,140,255,.55); }
+
+    .span-2{ grid-column: span 2; }
+
+    .footer{
+      padding:12px 18px 18px;
+      border-top:1px solid rgba(255,255,255,.08);
+      color:var(--muted);
+      font-size:12px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:12px;
+    }
+
+    .status-pill{
+      padding:6px 10px;
+      border-radius:999px;
+      border:1px solid rgba(255,255,255,.1);
+      background: rgba(0,0,0,.15);
+      white-space:nowrap;
+    }
+
+    a{ color:inherit; }
+  </style>
+</head>
+<body>
+  <div class="wrap" role="application" aria-label="Calculator">
+    <header>
+      <div class="title">
+        <strong>Calculator</strong>
+        <span>Fast HTML Calculator</span>
+      </div>
+      <div class="kbd-hint">
+        <div><b>Keys:</b> 0-9</div>
+        <div><b>+ − × ÷</b> use keyboard</div>
+        <div><b>Enter</b> = equals</div>
+      </div>
+    </header>
+
+    <section class="screen" aria-live="polite">
+      <div class="expr" id="expr">&nbsp;</div>
+      <div class="display">
+        <div>
+          <div class="value" id="value">0</div>
+          <div class="sub" id="sub">Ready</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="grid" aria-label="Calculator keypad">
+      <button class="danger" data-action="clear">AC</button>
+      <button class="danger" data-action="backspace">⌫</button>
+      <button class="op" data-op="" data-action="percent">%</button>
+      <button class="op" data-op="/" data-action="op">÷</button>
+
+      <button data-digit="7">7</button>
+      <button data-digit="8">8</button>
+      <button data-digit="9">9</button>
+      <button class="op" data-op="*" data-action="op">×</button>
+
+      <button data-digit="4">4</button>
+      <button data-digit="5">5</button>
+      <button data-digit="6">6</button>
+      <button class="op" data-op="-" data-action="op">−</button>
+
+      <button data-digit="1">1</button>
+      <button data-digit="2">2</button>
+      <button data-digit="3">3</button>
+      <button class="op" data-op="+" data-action="op">+</button>
+
+      <button class="span-2" data-digit="0">0</button>
+      <button data-action="dot">.</button>
+      <button class="equals" data-action="equals">=</button>
+    </section>
+
+    <div class="footer">
+      <div class="status-pill" id="status">Tip: use parentheses not supported (simple calculator).</div>
+      <div class="status-pill">No libraries</div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const exprEl = document.getElementById('expr');
+      const valueEl = document.getElementById('value');
+      const subEl = document.getElementById('sub');
+      const statusEl = document.getElementById('status');
+
+      let current = '0';       // current number string
+      let tokens = [];         // array of {type:'num'|'op', value:string}
+      let lastAction = null;  // 'digit' | 'op' | 'equals' | 'clear' | 'dot' | 'percent'
+
+      const isFiniteNumberString = (s) => {
+        if (s === '' || s === '-' || s === '.') return false;
+        const n = Number(s);
+        return Number.isFinite(n);
+      };
+
+      const formatNumber = (n) => {
+        // Avoid scientific notation for reasonable sizes.
+        if (!Number.isFinite(n)) return 'Error';
+        const abs = Math.abs(n);
+        if (abs !== 0 && (abs >= 1e12 || abs < 1e-6)) {
+          return n.toExponential(8).replace(/\.?(0+)(e)/, '$2');
+        }
+        // trim trailing zeros
+        const s = n.toString();
+        if (s.includes('.')) return s.replace(/\.0+$/, '').replace(/(\.\d*?)0+$/, '$1');
+        return s;
+      };
+
+      const updateUI = () => {
+        const exprText = tokens.map(t => t.value).join(' ');
+        exprEl.textContent = exprText || '\u00A0';
+        valueEl.textContent = current;
+        if (lastAction === 'equals') {
+          subEl.textContent = 'Result';
+        } else if (lastAction === 'op') {
+          subEl.textContent = 'Operator';
+        } else {
+          subEl.textContent = 'Ready';
+        }
+      };
+
+      const clearAll = () => {
+        current = '0';
+        tokens = [];
+        lastAction = 'clear';
+        statusEl.textContent = 'Cleared';
+        updateUI();
+      };
+
+      const backspace = () => {
+        if (lastAction === 'equals') {
+          // backspace after equals behaves like editing the result
+          lastAction = null;
+        }
+        if (current.length <= 1 || (current.length === 2 && current.startsWith('-'))) {
+          current = '0';
+        } else {
+          current = current.slice(0, -1);
+        }
+        lastAction = 'digit';
+        statusEl.textContent = 'Edited';
+        updateUI();
+      };
+
+      const appendDigit = (d) => {
+        if (lastAction === 'equals') {
+          // start new expression
+          tokens = [];
+          current = '0';
+        }
+
+        if (current === '0') {
+          current = d;
+        } else if (current === '-0') {
+          current = '-' + d;
+        } else {
+          current += d;
+        }
+
+        lastAction = 'digit';
+        statusEl.textContent = 'Typing...';
+        updateUI();
+      };
+
+      const appendDot = () => {
+        if (lastAction === 'equals') {
+          tokens = [];
+          current = '0';
+        }
+        if (!current.includes('.')) {
+          current += '.';
+        }
+        lastAction = 'dot';
+        statusEl.textContent = 'Decimal';
+        updateUI();
+      };
+
+      const pushCurrentAsNumberToken = () => {
+        const n = current;
+        if (!isFiniteNumberString(n)) {
+          tokens = [];
+          current = 'Error';
+          lastAction = 'clear';
+          statusEl.textContent = 'Invalid number';
+          updateUI();
+          return false;
+        }
+        tokens.push({ type: 'num', value: n });
+        return true;
+      };
+
+      const applyOp = (a, op, b) => {
+        switch (op) {
+          case '+': return a + b;
+          case '-': return a - b;
+          case '*': return a * b;
+          case '/': return a / b;
+        }
+        return NaN;
+      };
+
+      const evaluateTokens = () => {
+        // tokens: num op num op num...
+        if (tokens.length === 0) return Number(current);
+        // Reduce left-to-right (no parentheses). Basic precedence handled by * and / pass.
+        // Pass 1: handle * and / first.
+        let work = tokens.slice();
+        for (let i = 0; i < work.length; i++) {
+          if (work[i].type === 'op' && (work[i].value === '*' || work[i].value === '/')) {
+            const op = work[i].value;
+            const left = Number(work[i - 1].value);
+            const right = Number(work[i + 1].value);
+            const res = applyOp(left, op, right);
+            work.splice(i - 1, 3, { type: 'num', value: String(res) });
+            i = Math.max(i - 2, 0);
+          }
+        }
+        // Pass 2: handle + and - left-to-right
+        let result = Number(work[0].value);
+        for (let i = 1; i < work.length; i += 2) {
+          const op = work[i].value;
+          const b = Number(work[i + 1].value);
+          result = applyOp(result, op, b);
+        }
+        return result;
+      };
+
+      const setOperator = (op) => {
+        if (current === 'Error') return;
+
+        // If last action was operator, replace it.
+        if (lastAction === 'op' && tokens.length > 0) {
+          tokens[tokens.length - 1] = { type: 'op', value: op };
+          statusEl.textContent = 'Updated operator';
+          updateUI();
+          return;
+        }
+
+        // Push current number token if tokens empty or last token is op.
+        if (tokens.length === 0 || tokens[tokens.length - 1].type === 'op') {
+          if (!pushCurrentAsNumberToken()) return;
+        } else if (tokens.length > 0 && tokens[tokens.length - 1].type === 'num') {
+          // tokens already have a num, current is what user is typing next
+          tokens.push({ type: 'op', value: op });
+          lastAction = 'op';
+          statusEl.textContent = 'Operator';
+          updateUI();
+          return;
+        }
+
+        tokens.push({ type: 'op', value: op });
+        current = '0';
+        lastAction = 'op';
+        statusEl.textContent = 'Operator';
+        updateUI();
+      };
+
+      const computeEquals = () => {
+        if (current === 'Error') return;
+
+        // If last action was op, ignore trailing operator.
+        if (lastAction === 'op') {
+          // drop last op
+          if (tokens.length && tokens[tokens.length - 1].type === 'op') {
+            tokens = tokens.slice(0, -1);
+          }
+        }
+
+        if (tokens.length === 0) {
+          const n = Number(current);
+          const formatted = formatNumber(n);
+          current = formatted;
+          lastAction = 'equals';
+          statusEl.textContent = 'Computed';
+          exprEl.textContent = '';
+          updateUI();
+          return;
+        }
+
+        // Ensure current number is included.
+        if (tokens.length === 0 || tokens[tokens.length - 1].type === 'op') {
+          pushCurrentAsNumberToken();
+        } else {
+          tokens.push({ type: 'op', value: '+' });
+          tokens.pop();
+          tokens.push({ type: 'num', value: current });
+        }
+
+        // If tokens ended up with duplicated logic, normalize:
+        // tokens should be num op num op num...
+        // We'll rebuild safely:
+        const rebuilt = [];
+        // Start with tokens[0]
+        for (let i = 0; i < tokens.length; i++) rebuilt.push(tokens[i]);
+
+        // Evaluate only if structure looks valid.
+        if (rebuilt.length < 3) {
+          const n = Number(rebuilt[0]?.value ?? current);
+          current = formatNumber(n);
+          tokens = [];
+          lastAction = 'equals';
+          statusEl.textContent = 'Computed';
+          exprEl.textContent = '';
+          updateUI();
+          return;
+        }
+
+        // If last token is num already, fine.
+        // Evaluate.
+        const result = evaluateTokens(rebuilt);
+        if (!Number.isFinite(result)) {
+          current = 'Error';
+          tokens = [];
+          lastAction = 'clear';
+          statusEl.textContent = 'Math error';
+          exprEl.textContent = '';
+          updateUI();
+          return;
+        }
+
+        current = formatNumber(result);
+        tokens = [];
+        lastAction = 'equals';
+        statusEl.textContent = 'Computed';
+        exprEl.textContent = '';
+        updateUI();
+      };
+
+      const percent = () => {
+        if (current === 'Error') return;
+        // Simple percent: divide current by 100.
+        const n = Number(current);
+        const res = n / 100;
+        current = formatNumber(res);
+        lastAction = 'percent';
+        statusEl.textContent = 'Percent';
+        updateUI();
+      };
+
+      // Key handling
+      document.addEventListener('keydown', (e) => {
+        const key = e.key;
+
+        if (key >= '0' && key <= '9') {
+          appendDigit(key);
+          return;
+        }
+
+        if (key === '.') {
+          appendDot();
+          return;
+        }
+
+        if (key === 'Enter' || key === '=') {
+          e.preventDefault();
+          computeEquals();
+          return;
+        }
+
+        if (key === 'Backspace') {
+          e.preventDefault();
+          backspace();
+          return;
+        }
+
+        if (key === 'Escape') {
+          clearAll();
+          return;
+        }
+
+        // Operators
+        if (key === '+' || key === '-' || key === '*' || key === '/') {
+          setOperator(key);
+          return;
+        }
+
+        // Friendly mappings
+        if (key === 'x' || key === 'X') { setOperator('*'); return; }
+      });
+
+      // Button handling (event delegation)
+      document.querySelector('.grid').addEventListener('click', (e) => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+
+        if (btn.dataset.digit != null) {
+          appendDigit(btn.dataset.digit);
+          return;
+        }
+
+        const action = btn.dataset.action;
+        if (action === 'clear') { clearAll(); return; }
+        if (action === 'backspace') { backspace(); return; }
+        if (action === 'equals') { computeEquals(); return; }
+        if (action === 'dot') { appendDot(); return; }
+        if (action === 'percent') { percent(); return; }
+        if (action === 'op') {
+          setOperator(btn.dataset.op);
+          return;
+        }
+      });
+
+      updateUI();
+    })();
+  </script>
+</body>
+</html>
+
